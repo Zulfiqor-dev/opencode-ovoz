@@ -1,0 +1,14 @@
+[package]
+name = "ovoz"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Offline voice typing core for OpenCode: records, picks the language, transcribes on this device"
+
+[[bin]]
+name = "ovoz"
+path = "src/main.rs"
+
+# No crates.io dependencies on purpose: it builds offline, on a phone too.
+[dependencies]
+tinyasr = { path = "../vendor/tinyasr" }

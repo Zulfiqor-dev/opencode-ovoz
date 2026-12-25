@@ -1,0 +1,6 @@
+target/
+*.tzf
+*.gz
+!core/tests/*.gz
+*.wav
+dist/
