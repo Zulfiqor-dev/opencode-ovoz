@@ -37,19 +37,28 @@ pub fn watch() {
     }
 }
 
+/// Whether Windows ends the process when the handler of this event returns: closing the window, logging off, shutting
+/// down. Not Ctrl+C and Ctrl+Break: Windows holds back the second press until the handler of the first returns.
+#[cfg(windows)]
+fn ends_the_process(event: u32) -> bool {
+    !matches!(event, 0 | 1)
+}
+
 #[cfg(windows)]
 pub fn watch() {
-    extern "system" fn on(_: u32) -> i32 {
+    extern "system" fn on(event: u32) -> i32 {
         STOPS.fetch_add(1, Ordering::Relaxed);
-        // closing the window ends the process when this returns: leave time to clean up
-        std::thread::sleep(std::time::Duration::from_secs(2));
+        if ends_the_process(event) {
+            // leave time to clean up
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
         1
     }
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn SetConsoleCtrlHandler(f: extern "system" fn(u32) -> i32, add: i32) -> i32;
     }
-    // SAFETY: the handler only adds to an atomic and sleeps on its own thread.
+    // SAFETY: the handler only adds to an atomic and may sleep, on its own thread.
     unsafe {
         SetConsoleCtrlHandler(on, 1);
     }
@@ -57,3 +66,11 @@ pub fn watch() {
 
 #[cfg(not(any(unix, windows)))]
 pub fn watch() {}
+
+#[cfg(all(test, windows))]
+mod tests {
+    #[test]
+    fn only_closing_waits() {
+        assert_eq!([0, 1, 2, 5, 6].map(super::ends_the_process), [false, false, true, true, true]);
+    }
+}
