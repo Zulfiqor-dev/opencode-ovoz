@@ -36,3 +36,21 @@ jobs:
             target/${{ matrix.target }}/release/ovoz
             target/${{ matrix.target }}/release/ovoz.exe
           if-no-files-found: error
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test plugin/daemon.test.js
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Models and speech
+        run: |
+          git init -q "$RUNNER_TEMP/m" && cd "$RUNNER_TEMP/m"
+          git fetch -q --depth 1 --filter=blob:none https://github.com/dkaraush/tinyasr 39021c5372df3d311c9968583c60331e03ab097b
+          git remote add origin https://github.com/dkaraush/tinyasr
+          git config remote.origin.promisor true
+          git checkout -q FETCH_HEAD -- models/silero_vad.onnx.gz models/tinylid.bin.gz models/tinypar.tpar.gz models/uz.tzf.gz models/en-ru-uk.tzf.gz
+          git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/ggml-org/whisper.cpp "$RUNNER_TEMP/w"
+          git -C "$RUNNER_TEMP/w" checkout -q HEAD -- samples/jfk.wav
+      - run: cargo build --release --locked
+      - run: python3 scripts/test_api.py target/release/ovoz "$RUNNER_TEMP/m/models" "$RUNNER_TEMP/w/samples/jfk.wav"

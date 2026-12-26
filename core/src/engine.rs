@@ -19,7 +19,9 @@ const ENOUGH: usize = RATE * 4;
 /// A guess this sure starts the live text at once.
 const SURE: f32 = 0.85;
 /// Below this the main language is used instead of the guess.
-const DOUBT: f32 = 0.5;
+const DOUBT: f32 = 0.6;
+/// Below this the speech is in none of the user's languages, as far as the identifier can tell.
+const NONE: f32 = 0.02;
 
 pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -124,6 +126,20 @@ fn settle(guess: Option<(String, f32)>, main: &str) -> (String, Option<f32>) {
     }
 }
 
+/// The likeliest of `from`, and its share among them alone. An accent can make the identifier hear a language that
+/// isn't listed at all; that says nothing against the best of those that are.
+fn likeliest(known: &[String], p: &[f32], from: &[&str]) -> Option<(String, f32)> {
+    let of = |code: &str| -> f32 {
+        let exact = known.iter().any(|k| k.eq_ignore_ascii_case(code));
+        let hit = |k: &str| if exact { k.eq_ignore_ascii_case(code) } else { catalog::base(k).eq_ignore_ascii_case(catalog::base(code)) };
+        known.iter().zip(p).filter(|(k, _)| hit(k)).map(|(_, p)| p).sum()
+    };
+    let each: Vec<f32> = from.iter().map(|c| of(c)).collect();
+    let all: f32 = each.iter().sum();
+    let best = (0..each.len()).max_by(|&a, &b| each[a].total_cmp(&each[b]))?;
+    Some((from[best].to_owned(), if all < NONE { 0.0 } else { each[best] / all }))
+}
+
 fn absent(file: &str) -> String {
     tr!("model o'rnatilmagan: {file} (ovoz setup)", "model not installed: {file} (run: ovoz setup)")
 }
@@ -186,8 +202,13 @@ impl Recognizer {
 
     fn guess(&mut self, audio: &[f32]) -> Result<Option<(String, f32)>, String> {
         let l = self.identifier()?;
+        let speech = l.speech(audio).unwrap_or_default();
+        if speech.is_empty() {
+            return Ok(None);
+        }
         let from: Vec<&str> = self.cfg.languages.iter().map(String::as_str).collect();
-        Ok(l.detect(audio, &from))
+        let p = l.restrict(&l.predict_parallel(&speech, lid::Mode::Fast), &from);
+        Ok(likeliest(l.languages(), &p, &from))
     }
 
     /// The language of a whole recording. `given`: the caller's choice, before the settings.
@@ -197,6 +218,10 @@ impl Recognizer {
             None if !self.cfg.auto => Ok((self.cfg.language.clone(), None)),
             None => Ok(settle(self.guess(audio)?, &self.cfg.languages[0])),
         }
+    }
+
+    fn write(&self, words: &[Word], lang: &str) -> String {
+        text::fix(text::for_language(text::join(words), lang), &self.cfg.fixes, lang)
     }
 
     fn phrases(&self) -> Vec<&str> {
@@ -212,7 +237,7 @@ impl Recognizer {
         t.push(audio);
         t.finish();
         let words: Vec<Word> = t.flatten().collect();
-        Ok(Heard { text: text::for_language(text::join(&words), &lang), lang, sure })
+        Ok(Heard { text: self.write(&words, &lang), lang, sure })
     }
 
     /// A live recording: words so far while it lasts, then the full-context pass over all of it.
@@ -273,7 +298,7 @@ impl Recognizer {
                         }
                     }
                     if let Some(o) = open {
-                        *lock(&job.partial) = Partial { stable: text::for_language(text::join(&done), l), tentative: text::for_language(text::join(&o), l) };
+                        *lock(&job.partial) = Partial { stable: self.write(&done, l), tentative: self.write(&o, l) };
                     }
                 }
                 if ending() {
@@ -299,12 +324,24 @@ impl Recognizer {
 
 #[cfg(test)]
 mod tests {
-    use super::settle;
+    use super::{likeliest, settle};
 
     #[test]
     fn weak_guesses_fall_back_to_the_main_language() {
         assert_eq!(settle(Some(("ru".into(), 0.9)), "uz-Latn").0, "ru");
         assert_eq!(settle(Some(("ru".into(), 0.4)), "uz-Latn").0, "uz-Latn");
         assert_eq!(settle(None, "uz-Latn"), ("uz-Latn".into(), Some(0.0)));
+    }
+
+    #[test]
+    fn an_accent_does_not_hide_the_best_language() {
+        let known = ["en", "ru", "uz", "ku-Sorani", "ku-Kurmanji", "other"].map(String::from);
+        let from = ["uz-Latn", "ru", "en"];
+        // accented English, mostly "other"
+        let (l, p) = likeliest(&known, &[0.155, 0.02, 0.01, 0.0, 0.0, 0.815], &from).unwrap();
+        assert!(l == "en" && p > 0.8, "{l} {p}");
+        // nothing like the user's languages
+        assert_eq!(likeliest(&known, &[0.004, 0.0, 0.001, 0.0, 0.0, 0.995], &from).unwrap().1, 0.0);
+        assert_eq!(likeliest(&known, &[0.0, 0.0, 0.1, 0.3, 0.6, 0.0], &["uz-Cyrl", "ku-Kurmanji"]).unwrap().0, "ku-Kurmanji");
     }
 }

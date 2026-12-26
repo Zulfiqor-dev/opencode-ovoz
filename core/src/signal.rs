@@ -1,22 +1,35 @@
 //! Ctrl-C and termination as a flag, so that the microphone and the endpoint file are always cleaned up.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 
-static STOP: AtomicBool = AtomicBool::new(false);
+static STOPS: AtomicU32 = AtomicU32::new(0);
 
 pub fn stopped() -> bool {
-    STOP.load(Ordering::Relaxed)
+    times() > 0
+}
+
+/// How many times it was asked to stop.
+pub fn times() -> u32 {
+    STOPS.load(Ordering::Relaxed)
+}
+
+/// Also stops when stdin closes: whoever started the server has gone. Works the same on every system.
+pub fn watch_stdin() {
+    std::thread::spawn(|| {
+        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        STOPS.fetch_add(1, Ordering::Relaxed);
+    });
 }
 
 #[cfg(unix)]
 pub fn watch() {
     extern "C" fn on(_: i32) {
-        STOP.store(true, Ordering::Relaxed);
+        STOPS.fetch_add(1, Ordering::Relaxed);
     }
     unsafe extern "C" {
         fn signal(n: i32, f: extern "C" fn(i32)) -> usize;
     }
-    // SAFETY: the handler only stores to an atomic. SIGHUP, SIGINT, SIGTERM.
+    // SAFETY: the handler only adds to an atomic. SIGHUP, SIGINT, SIGTERM.
     unsafe {
         for n in [1, 2, 15] {
             signal(n, on);
@@ -27,7 +40,7 @@ pub fn watch() {
 #[cfg(windows)]
 pub fn watch() {
     extern "system" fn on(_: u32) -> i32 {
-        STOP.store(true, Ordering::Relaxed);
+        STOPS.fetch_add(1, Ordering::Relaxed);
         // closing the window ends the process when this returns: leave time to clean up
         std::thread::sleep(std::time::Duration::from_secs(2));
         1
@@ -36,7 +49,7 @@ pub fn watch() {
     unsafe extern "system" {
         fn SetConsoleCtrlHandler(f: extern "system" fn(u32) -> i32, add: i32) -> i32;
     }
-    // SAFETY: the handler only stores to an atomic and sleeps on its own thread.
+    // SAFETY: the handler only adds to an atomic and sleeps on its own thread.
     unsafe {
         SetConsoleCtrlHandler(on, 1);
     }

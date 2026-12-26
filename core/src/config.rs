@@ -9,6 +9,11 @@ pub const TERMS: &[&str] = &[
     "SQL", "Termux", "token", "TypeScript",
 ];
 
+/// How the Uzbek model writes some names, and how they are written. The user's list replaces it.
+const FIXES: &[(&str, &str)] = &[
+    ("open kod", "OpenCode"), ("open code", "OpenCode"), ("open kode", "OpenCode"), ("git hab", "GitHub"), ("git hub", "GitHub"), ("githab", "GitHub"),
+];
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     /// "uz" or "en": the program's own messages.
@@ -20,6 +25,8 @@ pub struct Config {
     /// The language used when `auto` is off.
     pub language: String,
     pub terms: Vec<String>,
+    /// (what comes out, what it should be)
+    pub fixes: Vec<(String, String)>,
     /// 0: decided by the machine.
     pub threads: usize,
     pub beam: usize,
@@ -36,6 +43,7 @@ impl Default for Config {
             auto: false,
             language: "uz-Latn".into(),
             terms: TERMS.iter().map(|t| t.to_string()).collect(),
+            fixes: FIXES.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(),
             threads: 0,
             beam: 4,
             max_seconds: 300,
@@ -72,6 +80,10 @@ impl Config {
         if let Some(t) = v.get("terms") {
             c.terms = t.as_strings().ok_or("\"terms\" must be a list of words")?;
         }
+        if let Some(f) = v.get("fixes") {
+            let Json::Obj(o) = f else { return Err("\"fixes\" must be {\"heard\": \"right\"}".into()) };
+            c.fixes = o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+        }
         c.threads = num("threads", 0, 0, 32) as usize;
         c.beam = num("beam", 4, 1, 16) as usize;
         c.max_seconds = num("max_seconds", 300, 5, 3600) as u32;
@@ -89,6 +101,7 @@ impl Config {
             ("auto", Json::Bool(self.auto)),
             ("language", Json::str(&self.language)),
             ("terms", Json::strings(&self.terms)),
+            ("fixes", Json::Obj(self.fixes.iter().map(|(a, b)| (a.clone(), Json::str(b))).collect())),
             ("threads", Json::Num(self.threads as f64)),
             ("beam", Json::Num(self.beam as f64)),
             ("max_seconds", Json::Num(self.max_seconds as f64)),
@@ -151,5 +164,8 @@ mod tests {
         assert_eq!((c.language.as_str(), c.beam, c.max_seconds), ("ru", 16, 5));
         assert!(Config::parse(r#"{"languages":"ru"}"#).is_err());
         assert!(Config::parse("oops").is_err());
+        let c = Config::parse(r#"{"languages":["uz"],"fixes":{"a b":"C"}}"#).unwrap();
+        assert_eq!(c.fixes, [("a b".to_owned(), "C".to_owned())]);
+        assert!(Config::parse(r#"{"languages":["uz"],"fixes":["x"]}"#).is_err());
     }
 }

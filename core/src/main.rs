@@ -41,6 +41,7 @@ fn help() -> String {
   ovoz listen                   gapiring, matn chiqadi (to'xtatish: Enter)
   ovoz transcribe FAYL          audio yoki videoni matnga aylantirish
   ovoz terms [add|remove SO'Z]  texnik atamalar lug'ati
+  ovoz fix 'open kod' OpenCode   noto'g'ri yozilgan so'zni doim to'g'rilash
   ovoz serve                    OpenCode uchun server
   ovoz doctor [--mic]           hammasi joyidaligini tekshirish
 
@@ -56,6 +57,7 @@ fn help() -> String {
   ovoz listen                   speak, get text (Enter stops)
   ovoz transcribe FILE          sound or video to text
   ovoz terms [add|remove WORD]  the list of technical words
+  ovoz fix 'open kod' OpenCode   always correct a word that comes out wrong
   ovoz serve                    the server OpenCode uses
   ovoz doctor [--mic]           check that everything works
 
@@ -147,7 +149,7 @@ fn listen(mut cfg: Config, mut a: Args) -> Result<(), String> {
     let partial: Arc<Mutex<Partial>> = Arc::default();
     let (reply, heard) = mpsc::channel();
     Engine::start(cfg).dictate(Job { audio, partial: partial.clone(), stopping: stopping.clone(), cancelled: cancelled.clone(), reply })?;
-    eprintln!("{}", tr!("Gapiring... (tugatish: Enter, bekor qilish: Ctrl+C)", "Speak... (Enter: done, Ctrl+C: cancel)"));
+    eprintln!("{}", tr!("Gapiring... (tugatish: Enter yoki Ctrl+C, bekor qilish: Ctrl+C ikki marta)", "Speak... (Enter or Ctrl+C: done, Ctrl+C twice: cancel)"));
     let enter: Arc<AtomicBool> = Arc::default();
     let pressed = enter.clone();
     std::thread::spawn(move || {
@@ -159,12 +161,15 @@ fn listen(mut cfg: Config, mut a: Args) -> Result<(), String> {
     let show = std::io::stderr().is_terminal();
     let mut last = Partial::default();
     let done = loop {
-        if signal::stopped() {
+        if signal::times() > 1 {
+            if show {
+                eprint!("\r\x1b[K");
+            }
             cancelled.store(true, Ordering::Relaxed);
             m.close();
             return Err(tr!("bekor qilindi", "cancelled"));
         }
-        if enter.load(Ordering::Relaxed) && !stopping.swap(true, Ordering::Relaxed) {
+        if (enter.load(Ordering::Relaxed) || signal::stopped()) && !stopping.swap(true, Ordering::Relaxed) {
             m.stop();
         }
         match heard.recv_timeout(Duration::from_millis(50)) {
@@ -176,7 +181,9 @@ fn listen(mut cfg: Config, mut a: Args) -> Result<(), String> {
         if show && now != last {
             let t = format!("{} {}", now.stable, now.tentative);
             let t: Vec<char> = t.trim().chars().collect();
-            let t: String = t[t.len().saturating_sub(70)..].iter().collect();
+            // one line of the terminal: the newest words, with a mark that there is more before them
+            let more = if t.len() > 70 { "… " } else { "" };
+            let t: String = more.chars().chain(t[t.len().saturating_sub(70)..].iter().copied()).collect();
             eprint!("\r\x1b[K{}", t.replace('\n', " "));
             let _ = std::io::stderr().flush();
             last = now;
@@ -274,9 +281,31 @@ fn run() -> Result<bool, String> {
             }
         }
         "terms" => terms(need()?, &a.rest()?)?,
+        "fix" => {
+            let mut c = need()?;
+            match a.rest()?.as_slice() {
+                [] => {}
+                [heard, right] => {
+                    c.fixes.retain(|(h, _)| h.to_lowercase() != heard.trim().to_lowercase());
+                    if !right.is_empty() {
+                        c.fixes.push((heard.trim().to_owned(), right.clone()));
+                    }
+                    c.save()?;
+                    endpoint::reload();
+                }
+                _ => return Err("ovoz fix \"open kod\" OpenCode".into()),
+            }
+            for (heard, right) in &c.fixes {
+                println!("{heard} -> {right}");
+            }
+        }
         "transcribe" => transcribe(need()?, a)?,
         "listen" => listen(need()?, a)?,
         "serve" => {
+            // for the plugin: ends with the program that holds our stdin
+            if a.flag("--stdin") {
+                signal::watch_stdin();
+            }
             a.rest()?;
             server::serve(need()?)?;
         }
