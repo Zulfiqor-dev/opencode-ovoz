@@ -13,6 +13,8 @@ const WORDS = {
     lang: "Ovozli yozish tili",
     cancel: "Ovozli yozuvni bekor qilish",
     starting: "mikrofon ochilmoqda…",
+    wait: "Kuting, mikrofon ochilmoqda…",
+    speak: "GAPIRING",
     writing: "matn yozilmoqda…",
     stop: "Yozuvni to'xtatib, matnni yozish",
     hint: "tugatish: enter, bekor: esc",
@@ -28,6 +30,8 @@ const WORDS = {
     lang: "Voice typing language",
     cancel: "Cancel the voice recording",
     starting: "opening the microphone…",
+    wait: "Wait, the microphone is opening…",
+    speak: "SPEAK NOW",
     writing: "writing…",
     stop: "Stop recording and write the text",
     hint: "done: enter, cancel: esc",
@@ -42,6 +46,10 @@ const WORDS = {
 
 // The key with V on it: consoles report the letter of the layout in use, here Russian or Uzbek Cyrillic.
 const LEADER_V = "<leader>v,<leader>м"
+// Below this many columns (a phone) the line under the prompt has little or no room for us.
+const NARROW = 80
+// Opening the microphone takes this long through Termux:API, and what is said meanwhile is lost.
+const SLOW = 700
 
 type Status = { ui?: string; auto: boolean; language: string; languages: { code: string; name: string }[] }
 
@@ -55,7 +63,8 @@ export default Plugin.define({
     const t = () => WORDS[ui()]
     // OpenCode's own "keybinds" setting takes only its own commands, so the key is an option of the plugin
     const key = typeof context.options.key === "string" && context.options.key ? context.options.key : LEADER_V
-    const toast = (message: string, variant: "info" | "warning" | "error" = "warning") => context.ui.toast.show({ message, variant })
+    const toast = (message: string, variant: "info" | "warning" | "error" = "warning", duration = 5000) =>
+      context.ui.toast.show({ message, variant, duration })
 
     // The server part of the plugin keeps the server running where OpenCode's own server is. When that is another
     // computer, or it isn't up yet, one is started here, on the first use.
@@ -98,12 +107,22 @@ export default Plugin.define({
 
     // --- recording
     let clock: ReturnType<typeof setInterval> | undefined
+    let asked = 0
+    let told = false // "speak now" was shown: it must not stay up while the next microphone is opening
+    const narrow = () => context.renderer.width < NARROW
     const voice = createVoice({
       api,
       onState(s: string) {
         clearInterval(clock)
         setState(s)
+        if (s === "starting") {
+          asked = Date.now()
+          if (narrow() || told) toast(t().wait, "info")
+        }
+        if (s === "writing" && told) toast(t().writing, "info", 1500)
         if (s !== "recording") return
+        told = narrow() || Date.now() - asked > SLOW
+        if (told) toast(`● ${t().speak}  (${t().hint})`, "info", 3000)
         setWords("")
         setSeconds(0)
         const since = Date.now()
@@ -171,7 +190,8 @@ export default Plugin.define({
     const line = () => {
       if (state() === "starting") return t().starting
       if (state() === "writing") return t().writing
-      return `${time()} ${words() ? tail(words(), Math.max(10, Math.min(60, Math.floor(context.renderer.width / 3)))) : t().hint}`
+      if (narrow() && !words()) return `${t().speak} ${time()}`
+      return `${time()} ${words() ? tail(words(), Math.max(10, Math.min(60, Math.floor(context.renderer.width / 3)))) : `${t().speak} (${t().hint})`}`
     }
     context.ui.slot({
       append: "prompt.footer.status",

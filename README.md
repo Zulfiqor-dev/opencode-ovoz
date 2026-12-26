@@ -34,7 +34,7 @@ OpenCode **v2.6+** kerak. `~/.config/opencode/opencode.jsonc` ga shu papkaning t
 
 **Desktop:** xabar maydonida mikrofon tugmasi chiqadi (`Ctrl+Shift+M`).
 
-**Terminal:** `/voice` yoki `Ctrl+X`, keyin `V` yozishni boshlaydi. `Enter` tugatadi, `Esc` bekor qiladi, `/voice-lang` tilni almashtiradi. Matn kursor turgan joyga yoziladi, o'zi yuborilmaydi. Boshqa tugma kerak bo'lsa, `~/.config/opencode/cli.json` da: `{ "plugins": [{ "package": "C:/.../opencode-ovoz", "options": { "key": "f9" } }] }`.
+**Terminal:** `/voice` yoki `Ctrl+X`, keyin `V` yozishni boshlaydi. `Enter` tugatadi, `Esc` bekor qiladi, `/voice-lang` tilni almashtiradi. Matn kursor turgan joyga yoziladi, o'zi yuborilmaydi. Telefonda mikrofon sekinroq ochiladi: `GAPIRING` chiqqandan keyin gapiring. Boshqa tugma kerak bo'lsa, `~/.config/opencode/cli.json` da: `{ "plugins": [{ "package": "C:/.../opencode-ovoz", "options": { "key": "f9" } }] }`.
 
 Server OpenCode'ning fon xizmati bilan birga ishlaydi, oyna yopilganda ham tayyor turadi. Mikrofon faqat yozish paytida yoqiladi.
 
