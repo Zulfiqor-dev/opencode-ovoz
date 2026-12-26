@@ -48,6 +48,8 @@ export default Plugin.define({
     const [words, setWords] = createSignal("")
     const [seconds, setSeconds] = createSignal(0)
     const t = () => WORDS[ui()]
+    // OpenCode's own "keybinds" setting takes only its own commands, so the key is an option of the plugin
+    const key = typeof context.options.key === "string" && context.options.key ? context.options.key : "<leader>v"
     const toast = (message: string, variant: "info" | "warning" | "error" = "warning") => context.ui.toast.show({ message, variant })
 
     // The server part of the plugin keeps the server running where OpenCode's own server is. When that is another
@@ -139,7 +141,7 @@ export default Plugin.define({
     context.keymap.layer(() => ({
       mode: "global",
       commands: [
-        { id: "ovoz.voice", title: t().voice, group: "Voice", bind: "<leader>v", palette: true, slash: { name: "voice" }, run: () => toggle() },
+        { id: "ovoz.voice", title: t().voice, group: "Voice", bind: key, palette: true, slash: { name: "voice" }, run: () => toggle() },
         { id: "ovoz.language", title: t().lang, group: "Voice", palette: true, slash: { name: "voice-lang" }, run: () => void chooseLanguage() },
       ],
     }))
