@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsS
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { findOvoz, keepRunning } from "./daemon.js"
+import { findOvoz, keepRunning, shareServer } from "./daemon.js"
 
 const wait = async (f) => {
   for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 25))
@@ -33,6 +33,19 @@ test("a missing program is told, not thrown", () => {
   const said = []
   keepRunning({ log: (m) => said.push(m), bin: undefined, env: {} })()
   assert.equal(said.length <= 1, true)
+})
+
+test("several folders share one server", () => {
+  const did = []
+  const start = () => (did.push("start"), () => did.push("stop"))
+  const [a, b] = [shareServer({}, start), shareServer({}, start)]
+  a()
+  a()
+  assert.deepEqual(did, ["start"])
+  b()
+  assert.deepEqual(did, ["start", "stop"])
+  shareServer({}, start)()
+  assert.equal(did.length, 4)
 })
 
 const unix = { skip: process.platform === "win32" }

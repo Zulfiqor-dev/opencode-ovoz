@@ -56,3 +56,17 @@ export function keepRunning({ log, bin = findOvoz(), every = 10_000, env = proce
     child?.stdin.end()
   }
 }
+
+const SHARED = Symbol.for("opencode-ovoz.server")
+
+/** OpenCode sets the plugin up once for every open folder: they share one server, which goes with the last of them. */
+export function shareServer(options, start = keepRunning) {
+  const shared = (globalThis[SHARED] ??= { users: 0 })
+  if (shared.users++ === 0) shared.stop = start(options)
+  let left = false
+  return () => {
+    if (left) return
+    left = true
+    if (--shared.users === 0) shared.stop()
+  }
+}

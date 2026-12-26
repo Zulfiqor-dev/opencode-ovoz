@@ -34,7 +34,7 @@ OpenCode **v2.6+** kerak. `~/.config/opencode/opencode.jsonc` ga shu papkaning t
 
 **Desktop:** xabar maydonida mikrofon tugmasi chiqadi (`Ctrl+Shift+M`).
 
-**Terminal:** `/voice` yoki `Ctrl+X`, keyin `V`: yozishni boshlaydi va to'xtatadi. `Esc` bekor qiladi, `/voice-lang` tilni almashtiradi. Matn kursor turgan joyga yoziladi, o'zi yuborilmaydi. Boshqa tugma kerak bo'lsa, `~/.config/opencode/cli.json` da: `{ "plugins": [{ "package": "C:/.../opencode-ovoz", "options": { "key": "f9" } }] }`.
+**Terminal:** `/voice` yoki `Ctrl+X`, keyin `V` yozishni boshlaydi. `Enter` tugatadi, `Esc` bekor qiladi, `/voice-lang` tilni almashtiradi. Matn kursor turgan joyga yoziladi, o'zi yuborilmaydi. Boshqa tugma kerak bo'lsa, `~/.config/opencode/cli.json` da: `{ "plugins": [{ "package": "C:/.../opencode-ovoz", "options": { "key": "f9" } }] }`.
 
 Server OpenCode'ning fon xizmati bilan birga ishlaydi, oyna yopilganda ham tayyor turadi. Mikrofon faqat yozish paytida yoqiladi.
 
@@ -64,7 +64,7 @@ Speak, get text, entirely on your device; the network is used only to download t
 
 Stage 1 is the core program, `ovoz`. It needs Rust 1.85+ and builds without downloading anything: `./install.sh`, then `ovoz setup` to choose languages and either automatic detection or manual switching. `ovoz help` lists the rest.
 
-The plugin (this folder in `plugins` of `opencode.jsonc`, OpenCode v2.6+) keeps `ovoz serve` running while OpenCode's background server does. It answers the same local API as Hex, so OpenCode Desktop v2's own microphone button can use it. In the terminal, `/voice` or `Ctrl+X V` starts and stops, `Esc` cancels, `/voice-lang` switches the language; the text is written at the cursor and never sent. It listens on 127.0.0.1 only, needs a random token for every call, and never displaces a running Hex.
+The plugin (this folder in `plugins` of `opencode.jsonc`, OpenCode v2.6+) keeps `ovoz serve` running while OpenCode's background server does. It answers the same local API as Hex, so OpenCode Desktop v2's own microphone button can use it. In the terminal, `/voice` or `Ctrl+X V` starts, `Enter` finishes, `Esc` cancels, `/voice-lang` switches the language; the text is written at the cursor and never sent. It listens on 127.0.0.1 only, needs a random token for every call, and never displaces a running Hex.
 
 Tests: `cargo test --release`, `node --test plugin/daemon.test.js plugin/voice.test.js`, and `scripts/test_api.py` for the server with fake recorders.
 

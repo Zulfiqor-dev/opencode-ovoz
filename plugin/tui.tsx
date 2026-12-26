@@ -1,5 +1,5 @@
 /** @jsxImportSource @opentui/solid */
-// The terminal part: /voice (ctrl+x v) records and writes at the cursor, /voice-lang switches the language.
+// The terminal part: /voice (ctrl+x v) records, enter stops and writes at the cursor, /voice-lang switches the language.
 // The text is only written into the prompt, never sent.
 import { Plugin } from "@opencode/plugin/tui"
 import { InputRenderable, type EditBufferRenderable } from "@opentui/core"
@@ -14,7 +14,8 @@ const WORDS = {
     cancel: "Ovozli yozuvni bekor qilish",
     starting: "mikrofon ochilmoqda…",
     writing: "matn yozilmoqda…",
-    hint: "to'xtatish: /voice, bekor: esc",
+    stop: "Yozuvni to'xtatib, matnni yozish",
+    hint: "tugatish: enter, bekor: esc",
     silence: "Nutq eshitilmadi",
     noServer: "ovoz serveri ishga tushmadi. Terminalda tekshiring: ovoz doctor",
     noEditor: "Matn tayyor. Xabar maydoniga o'ting, u o'sha yerga yoziladi",
@@ -28,7 +29,8 @@ const WORDS = {
     cancel: "Cancel the voice recording",
     starting: "opening the microphone…",
     writing: "writing…",
-    hint: "stop: /voice, cancel: esc",
+    stop: "Stop recording and write the text",
+    hint: "done: enter, cancel: esc",
     silence: "No speech heard",
     noServer: "The ovoz server didn't start. Check in a terminal: ovoz doctor",
     noEditor: "The text is ready. Go to the message field and it will be written there",
@@ -37,6 +39,9 @@ const WORDS = {
     now: "Language",
   },
 }
+
+// The key with V on it: consoles report the letter of the layout in use, here Russian or Uzbek Cyrillic.
+const LEADER_V = "<leader>v,<leader>м"
 
 type Status = { ui?: string; auto: boolean; language: string; languages: { code: string; name: string }[] }
 
@@ -49,7 +54,7 @@ export default Plugin.define({
     const [seconds, setSeconds] = createSignal(0)
     const t = () => WORDS[ui()]
     // OpenCode's own "keybinds" setting takes only its own commands, so the key is an option of the plugin
-    const key = typeof context.options.key === "string" && context.options.key ? context.options.key : "<leader>v"
+    const key = typeof context.options.key === "string" && context.options.key ? context.options.key : LEADER_V
     const toast = (message: string, variant: "info" | "warning" | "error" = "warning") => context.ui.toast.show({ message, variant })
 
     // The server part of the plugin keeps the server running where OpenCode's own server is. When that is another
@@ -145,11 +150,21 @@ export default Plugin.define({
         { id: "ovoz.language", title: t().lang, group: "Voice", palette: true, slash: { name: "voice-lang" }, run: () => void chooseLanguage() },
       ],
     }))
-    // while recording, escape is ours, before it interrupts the model
+    /** Enter also picks from the lists that "/" and "@" open: those keep it. */
+    const picking = () => {
+      const editor = focused()
+      if (!editor) return false
+      const before = editor.plainText.slice(0, editor.editBuffer.cellOffsetToStringIndex(editor.cursorOffset))
+      return /(^\/|(^|\s)@)\S*$/.test(before)
+    }
+    // while recording, enter and escape are ours, before they send the prompt or interrupt the model
     context.keymap.layer(() => ({
       priority: 50,
       enabled: () => state() === "starting" || state() === "recording",
-      commands: [{ bind: "escape", title: t().cancel, group: "Voice", run: () => void voice.cancel() }],
+      commands: [
+        { bind: "return", title: t().stop, group: "Voice", run: () => (picking() ? false : void voice.toggle()) },
+        { bind: "escape", title: t().cancel, group: "Voice", run: () => void voice.cancel() },
+      ],
     }))
 
     const time = () => `${Math.floor(seconds() / 60)}:${String(seconds() % 60).padStart(2, "0")}`

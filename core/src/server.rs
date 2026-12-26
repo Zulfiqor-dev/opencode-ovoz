@@ -74,8 +74,8 @@ impl Server {
         &self.token
     }
 
-    /// Serves until a stop signal.
-    pub fn run(self: &Arc<Server>, on: &TcpListener) -> std::io::Result<()> {
+    /// Serves until a stop signal, or until `replaced` between two recordings.
+    pub fn run(self: &Arc<Server>, on: &TcpListener, replaced: impl Fn() -> bool) -> std::io::Result<()> {
         on.set_nonblocking(true)?;
         let mut checked = Instant::now();
         while !signal::stopped() {
@@ -99,6 +99,9 @@ impl Server {
                 if let Some(a) = a.take_if(|a| a.reply.is_some() && a.beat.elapsed() > LEASE) {
                     a.cancelled.store(true, Ordering::Relaxed);
                     a.mic.close();
+                }
+                if a.is_none() && replaced() {
+                    break;
                 }
             }
         }
@@ -471,7 +474,8 @@ pub fn serve(cfg: Config) -> Result<(), String> {
     signal::watch();
     endpoint::publish(port, s.token()).map_err(|e| format!("{}: {e}", endpoint::file().display()))?;
     println!("{}", tr!("server tayyor: 127.0.0.1:{port}", "server ready: 127.0.0.1:{port}"));
-    let done = s.run(&on);
+    // two that start at the same moment don't see each other: the one that published last stays. Hex may come later, too
+    let done = s.run(&on, || endpoint::read().is_some_and(|e| e.token != s.token()));
     endpoint::withdraw(s.token());
     done.map_err(|e| e.to_string())
 }

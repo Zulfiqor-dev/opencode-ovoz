@@ -132,6 +132,14 @@ s = Server(); s.p.kill(); s.p.wait()
 check("stale file replaced", os.path.exists(endpoint) and (s := Server()).call("GET", "/capabilities")[0] == 200)
 s.p.terminate(); s.p.wait()
 
+# two that start at the same moment: one stays, and it is the one in the file
+two = [subprocess.Popen([ovoz, "serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(2)]
+time.sleep(3)
+up = [p for p in two if p.poll() is None]
+check("one server of two stays", len(up) == 1 and json.load(open(endpoint))["pid"] == up[0].pid)
+for p in two: p.terminate()
+for p in two: p.wait()
+
 # a running Hex is left alone
 import http.server
 hexd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), http.server.BaseHTTPRequestHandler)
