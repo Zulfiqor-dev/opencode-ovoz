@@ -2,7 +2,7 @@
 
 OpenCode uchun oflayn ovozli yozish: gapirasiz, matn xabar maydoniga yoziladi. Ovoz qurilmangizdan tashqariga chiqmaydi, internet faqat modellarni bir marta yuklash uchun kerak. O'zbekcha, ruscha, inglizcha va boshqalar: jami 75 til.
 
-**[English](README.en.md)** · **[Yuklab olish](https://github.com/zulfiqor11/opencode-ovoz/releases)** · Holati: beta
+**[English](README.en.md)** · **[Yuklab olish](https://github.com/Zulfiqor-dev/opencode-ovoz/releases)** · Holati: beta
 
 | Qayerda | Holati |
 |---|---|

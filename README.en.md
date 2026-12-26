@@ -2,7 +2,7 @@
 
 Offline voice typing for OpenCode: speak, and the text is written into the prompt. Your voice never leaves the device; the network is used only to download the models once. Uzbek, Russian, English and more: 75 languages.
 
-**[O'zbekcha](README.md)** · **[Download](https://github.com/zulfiqor11/opencode-ovoz/releases)** · Status: beta
+**[O'zbekcha](README.md)** · **[Download](https://github.com/Zulfiqor-dev/opencode-ovoz/releases)** · Status: beta
 
 | Where | Status |
 |---|---|
