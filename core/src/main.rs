@@ -149,7 +149,7 @@ fn listen(mut cfg: Config, mut a: Args) -> Result<(), String> {
     let partial: Arc<Mutex<Partial>> = Arc::default();
     let (reply, heard) = mpsc::channel();
     Engine::start(cfg).dictate(Job { audio, partial: partial.clone(), stopping: stopping.clone(), cancelled: cancelled.clone(), reply })?;
-    eprintln!("{}", tr!("Gapiring... (tugatish: Enter yoki Ctrl+C, bekor qilish: Ctrl+C ikki marta)", "Speak... (Enter or Ctrl+C: done, Ctrl+C twice: cancel)"));
+    eprintln!("{}", tr!("Gapiring... (tugatish: Enter yoki Ctrl+C)", "Speak... (Enter or Ctrl+C: done)"));
     let enter: Arc<AtomicBool> = Arc::default();
     let pressed = enter.clone();
     std::thread::spawn(move || {
