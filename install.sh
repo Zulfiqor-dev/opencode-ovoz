@@ -27,3 +27,6 @@ case ":$PATH:" in
   *":$bin:"*) echo "Endi / Now:  ovoz setup" ;;
   *) echo "PATH'ga qo'shing / Add to PATH:  export PATH=\"$bin:\$PATH\""; echo "Endi / Now:  $bin/ovoz setup" ;;
 esac
+echo
+echo "OpenCode sozlamasiga shuni qo'shing / Add this to the OpenCode settings, ~/.config/opencode/opencode.jsonc:"
+echo "  \"plugins\": [\"$here\"]"

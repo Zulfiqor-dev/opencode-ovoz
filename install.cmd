@@ -11,7 +11,15 @@ if exist "%TO%\ovoz.exe" move /y "%TO%\ovoz.exe" "%TO%\ovoz.old.exe" >nul 2>nul
 copy /y "%FROM%" "%TO%\ovoz.exe" >nul || (move /y "%TO%\ovoz.old.exe" "%TO%\ovoz.exe" >nul 2>nul & echo Nusxalab bo'lmadi. OpenCode'ni yopib, qayta urining / Close OpenCode and try again & goto :fail)
 del "%TO%\ovoz.old.exe" >nul 2>nul
 echo O'rnatildi / Installed: "%TO%\ovoz.exe"
+rem the first time: choose the languages and download their models
+if not exist "%LOCALAPPDATA%\opencode-ovoz\models" "%TO%\ovoz.exe" setup
 "%TO%\ovoz.exe" doctor
+set "HERE=%~dp0"
+set "HERE=%HERE:~0,-1%"
+set "HERE=%HERE:\=/%"
+echo.
+echo OpenCode sozlamasiga shuni qo'shing / Add this to the OpenCode settings, %USERPROFILE%\.config\opencode\opencode.jsonc:
+echo   "plugins": ["%HERE%"]
 pause
 exit /b 0
 :fail

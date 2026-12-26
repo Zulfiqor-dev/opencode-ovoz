@@ -54,3 +54,41 @@ jobs:
           git -C "$RUNNER_TEMP/w" checkout -q HEAD -- samples/jfk.wav
       - run: cargo build --release --locked
       - run: python3 scripts/test_api.py target/release/ovoz "$RUNNER_TEMP/m/models" "$RUNNER_TEMP/w/samples/jfk.wav"
+  package:
+    needs: [build, server]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ovoz-*
+          path: built
+      - run: bash scripts/package.sh built release
+      - name: The Linux package installs and runs
+        run: |
+          mkdir "$RUNNER_TEMP/try" && tar xzf release/opencode-ovoz-linux-x64.tar.gz -C "$RUNNER_TEMP/try"
+          OVOZ_BIN="$RUNNER_TEMP/bin" "$RUNNER_TEMP/try/opencode-ovoz/install.sh"
+          "$RUNNER_TEMP/bin/ovoz" help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+  # Only for a version tag, and only a draft: a person publishes it.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - run: gh release create "$GITHUB_REF_NAME" --draft --prerelease --verify-tag --title "opencode-ovoz $GITHUB_REF_NAME" --notes-file .github/release-notes.md release/*
+        env:
+          GH_TOKEN: ${{ github.token }}
