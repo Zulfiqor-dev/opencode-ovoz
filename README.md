@@ -1,29 +1,42 @@
 # opencode-ovoz
 
-OpenCode uchun oflayn ovozli yozish: gapirasiz, matn xabar maydoniga yoziladi. Ovoz qurilmangizdan tashqariga chiqmaydi, internet faqat modellarni bir marta yuklash uchun kerak. O'zbekcha, ruscha, inglizcha va boshqalar: jami 75 til.
+Offline voice typing for OpenCode: speak, and the text is written into the prompt. Your voice never leaves the device; the network is used only to download the models once. Uzbek, Russian, English and more: 75 languages.
 
-**[English](README.en.md)** · **[Yuklab olish](https://github.com/Zulfiqor-dev/opencode-ovoz/releases)** · Holati: beta
+**[O'zbekcha](README.uz.md)** · **[Download](https://github.com/Zulfiqor-dev/opencode-ovoz/releases)** · Status: beta
 
-| Qayerda | Holati |
+| Where | Status |
 |---|---|
-| Windows 11: OpenCode Desktop va terminal | sinalgan |
-| Android: Termux ichida Proot Ubuntu | sinalgan |
-| Linux: terminal | avtomatik testlar o'tadi, haqiqiy mikrofonda sinalmagan |
-| Android: Termux'ning o'zi (Ubuntu'siz) | yig'iladi, sinalmagan |
+| Windows 11: OpenCode Desktop and terminal | tested |
+| Android: Proot Ubuntu inside Termux | tested |
+| Linux: terminal | automatic tests pass, not tried with a real microphone |
+| Android: Termux itself (no Ubuntu) | builds, untested |
 
-OpenCode **v2.6 yoki yangirog'i** kerak (`opencode --version`).
+OpenCode **v2.6 or later** is needed (`opencode --version`).
 
-## O'rnatish
+## Installing with an AI agent
+
+Copy this to OpenCode, Claude Code or another agent that can run commands on your computer:
+
+```text
+Install opencode-ovoz (offline voice typing for OpenCode) on this computer.
+Read https://raw.githubusercontent.com/Zulfiqor-dev/opencode-ovoz/main/INSTALL-AI.md and follow it step by step.
+Ask me which languages I speak. Back up my OpenCode settings before changing them,
+and ask before anything that needs administrator rights.
+```
+
+It follows [INSTALL-AI.md](INSTALL-AI.md). To do it yourself, read on.
+
+## Installing
 
 ### Windows
 
-1. `opencode-ovoz-windows-x64.zip` ni yuklab oling va doimiy turadigan joyga oching, masalan `C:\opencode-ovoz`. Papkani keyin o'chirmang: OpenCode plaginni o'sha yerdan oladi.
-2. `install.cmd` ni ikki marta bosing. Tillarni so'raydi va modellarni yuklaydi (har til to'plami 30-38 MB). Dastur imzolanmagan, shuning uchun Windows ogohlantirishi mumkin.
-3. Oxirida chiqqan `"plugins"` qatorini [OpenCode sozlamasiga](#opencodega-ulash) qo'shing.
+1. Download `opencode-ovoz-windows-x64.zip` and extract it to a permanent place, such as `C:\opencode-ovoz`. Keep the folder: OpenCode loads the plugin from it.
+2. Double-click `install.cmd`. It asks for your languages and downloads their models (30-38 MB for each set of languages). The program is not signed, so Windows may warn about it.
+3. Add the `"plugins"` line it prints to the [OpenCode settings](#connecting-to-opencode).
 
 ### Linux
 
-Ubuntu 22.04 yoki yangirog'i (glibc 2.34+):
+Ubuntu 22.04 or later (glibc 2.34+):
 
 ```bash
 sudo apt install ffmpeg curl pulseaudio-utils
@@ -34,9 +47,9 @@ tar xzf opencode-ovoz-linux-x64.tar.gz -C ~
 
 ### Android: Termux + Proot Ubuntu
 
-1. F-Droid'dan **Termux** va **Termux:API** ilovalarini o'rnating. Termux:API'ga mikrofon ruxsatini bering, batareya cheklovini olib tashlang.
-2. Termux'da: `pkg install termux-api`, keyin `termux-setup-storage`.
-3. `opencode-ovoz-linux-arm64.tar.gz` ni telefonning Download papkasiga yuklab oling. `proot-distro login ubuntu` bilan Ubuntu'ga kirib:
+1. Install the **Termux** and **Termux:API** apps from F-Droid. Allow Termux:API to use the microphone and lift its battery restriction.
+2. In Termux: `pkg install termux-api`, then `termux-setup-storage`.
+3. Download `opencode-ovoz-linux-arm64.tar.gz` to the phone's Download folder. Enter Ubuntu with `proot-distro login ubuntu`, then:
 
 ```bash
 apt install ffmpeg curl
@@ -45,64 +58,64 @@ tar xzf /sdcard/Download/opencode-ovoz-linux-arm64.tar.gz -C ~
 ~/.local/bin/ovoz setup
 ```
 
-Mikrofon sekinroq ochiladi: **GAPIRING** chiqqandan keyin gapiring. Matn gapirayotganda emas, to'xtatgandan keyin chiqadi. Yozayotganda ekranni o'chirmang.
+The microphone takes longer to open here: speak after **SPEAK NOW** appears. The text comes after you stop, not live. Keep the screen on while recording.
 
-## OpenCode'ga ulash
+## Connecting to OpenCode
 
-`~/.config/opencode/opencode.jsonc` faylida (Windows: `C:\Users\ISM\.config\opencode\opencode.jsonc`) papkaning to'liq manzilini yozing, Windows'da ham `/` bilan:
+In `~/.config/opencode/opencode.jsonc` (Windows: `C:\Users\NAME\.config\opencode\opencode.jsonc`) write the full path of the folder, with `/` on Windows too:
 
 ```jsonc
 { "plugins": ["C:/opencode-ovoz"] }
 ```
 
-Fayl yoki `opencode.json` avvaldan bo'lsa, yangisini yaratmang: shu faylga faqat `"plugins"` qatorini qo'shing. Keyin `opencode service restart` yozing yoki kompyuterni qayta yoqing.
+If that file or an `opencode.json` is already there, don't create another: add only the `"plugins"` line to it. Then run `opencode service restart`, or restart the computer.
 
-## Ishlatish
+## Using it
 
-**Desktop:** xabar maydonidagi mikrofon tugmasi yoki `Ctrl+Shift+M`.
+**Desktop:** the microphone button in the message field, or `Ctrl+Shift+M`.
 
 **Terminal:**
 
-| Tugma | Nima qiladi |
+| Key | What it does |
 |---|---|
-| `/voice` yoki `Ctrl+X`, keyin `V` | Yozishni boshlaydi |
-| `Enter` | Tugatadi, matn kursor turgan joyga yoziladi |
-| `Esc` | Bekor qiladi |
-| `/voice-lang` | Tilni almashtiradi |
+| `/voice`, or `Ctrl+X` then `V` | Starts recording |
+| `Enter` | Finishes and writes the text at the cursor |
+| `Esc` | Cancels |
+| `/voice-lang` | Switches the language |
 
-Matn o'zi yuborilmaydi. Boshqa tugma kerak bo'lsa, `~/.config/opencode/cli.json` da: `{ "plugins": [{ "package": "C:/opencode-ovoz", "options": { "key": "f9" } }] }`.
+The text is never sent by itself. For another key, in `~/.config/opencode/cli.json`: `{ "plugins": [{ "package": "C:/opencode-ovoz", "options": { "key": "f9" } }] }`.
 
-## Buyruqlar
+## Commands
 
-`ovoz` topilmasa: Linux'da `~/.local/bin/ovoz`, Windows'da `%LOCALAPPDATA%\opencode-ovoz\bin\ovoz.exe`.
+If `ovoz` is not found: `~/.local/bin/ovoz` on Linux, `%LOCALAPPDATA%\opencode-ovoz\bin\ovoz.exe` on Windows.
 
-| Buyruq | Nima qiladi |
+| Command | What it does |
 |---|---|
-| `ovoz doctor --mic` | Hammasi joyidaligini tekshiradi |
-| `ovoz listen` | OpenCode'siz sinash: gapirasiz, Enter bosasiz, matn chiqadi |
-| `ovoz setup` | Tillarni qayta tanlash |
-| `ovoz lang ru` / `ovoz lang auto` | Tilni almashtirish / avtomatik aniqlash |
-| `ovoz add tr` / `ovoz remove tr` | Til qo'shish / olib tashlash |
-| `ovoz transcribe audio.mp3` | Fayldan matn |
-| `ovoz terms add Kubernetes` | Texnik atama qo'shish (birinchi 64 tasi ishlatiladi) |
-| `ovoz fix "open kod" OpenCode` | Doim noto'g'ri chiqadigan so'zni to'g'rilash. `ovoz fix "open kod" ""` bekor qiladi |
+| `ovoz doctor --mic` | Checks that everything is in place |
+| `ovoz listen` | Try it without OpenCode: speak, press Enter, get the text |
+| `ovoz setup` | Choose the languages again |
+| `ovoz lang ru` / `ovoz lang auto` | Switch the language / detect it |
+| `ovoz add tr` / `ovoz remove tr` | Add / remove a language |
+| `ovoz transcribe audio.mp3` | Text from a file |
+| `ovoz terms add Kubernetes` | Add a technical term (the first 64 are used) |
+| `ovoz fix "open kod" OpenCode` | Correct a word that always comes out wrong. `ovoz fix "open kod" ""` undoes it |
 
-## Bilib qo'ying
+## Good to know
 
-- **Maxfiylik:** aytilgan matn va ovoz saqlanmaydi, log yo'q. Android'da yozuv vaqtinchalik faylga tushadi va matn chiqqach o'chiriladi. Server faqat shu qurilmada (127.0.0.1) va tasodifiy kalit bilan ishlaydi.
-- Mikrofon faqat yozish paytida yoqiladi. Server esa OpenCode'ning fon xizmati bilan birga, oyna yopilganda ham tayyor turadi.
-- Bitta yozuv bitta tilda taniladi: o'zbekcha gap ichidagi ruscha jumla lotin harflarida chiqadi. Avtomatik rejim ikkilansa, birinchi tanlangan tilni oladi.
-- Bir yozuv 5 daqiqagacha. O'zgartirish: `~/.config/opencode-ovoz/config.json` (Windows: `%APPDATA%\opencode-ovoz`), `max_seconds`.
-- [Hex](https://github.com/anomalyco/hex) ishlab turgan bo'lsa, `ovoz` server ishga tushmaydi: OpenCode ulardan faqat bittasini ko'ra oladi.
+- **Privacy:** neither the text nor the sound is kept, and there is no log. On Android the recording goes to a temporary file, which is deleted once the text is ready. The server listens on this device only (127.0.0.1) and needs a random token.
+- The microphone is on only while recording. The server stays ready with OpenCode's background service, even with the window closed.
+- One recording is recognized in one language. When detection is unsure, the first language you chose is used.
+- A recording can last 5 minutes. To change that: `max_seconds` in `~/.config/opencode-ovoz/config.json` (Windows: `%APPDATA%\opencode-ovoz`).
+- While [Hex](https://github.com/anomalyco/hex) is running the `ovoz` server doesn't start: OpenCode can see only one of them.
 
-## O'chirish
+## Removing it
 
-OpenCode sozlamasidan `"plugins"` dagi manzilni olib tashlang, `opencode service restart` yozing, keyin ochilgan papkani va shularni o'chiring: Linux'da `~/.local/bin/ovoz`, `~/.local/share/opencode-ovoz`, `~/.config/opencode-ovoz`; Windows'da `%LOCALAPPDATA%\opencode-ovoz`, `%APPDATA%\opencode-ovoz`.
+Take the path out of `"plugins"` in the OpenCode settings, run `opencode service restart`, then delete the extracted folder and these: `~/.local/bin/ovoz`, `~/.local/share/opencode-ovoz`, `~/.config/opencode-ovoz` on Linux; `%LOCALAPPDATA%\opencode-ovoz`, `%APPDATA%\opencode-ovoz` on Windows.
 
-## Koddan yig'ish
+## Building
 
-Rust 1.85+ kerak, yig'ish uchun internetdan hech narsa yuklanmaydi: `./install.sh`. Testlar: `cargo test --release`, `node --test plugin/daemon.test.js plugin/voice.test.js`, `scripts/test_api.py` (Linux).
+Rust 1.85+ is needed, and nothing is downloaded: `./install.sh`. Tests: `cargo test --release`, `node --test plugin/daemon.test.js plugin/voice.test.js`, `scripts/test_api.py` (Linux).
 
-## Litsenziya
+## License
 
-GPL-3.0-or-later. Nutqni tanish: [TinyASR](https://github.com/dkaraush/tinyasr). [Kimlarning ishidan foydalanilgan](NOTICE.md). Bu loyiha OpenCode, Hex yoki Telegram'niki emas.
+GPL-3.0-or-later. Speech recognition: [TinyASR](https://github.com/dkaraush/tinyasr). [Credits](NOTICE.md). Not made or endorsed by OpenCode, Hex or Telegram.

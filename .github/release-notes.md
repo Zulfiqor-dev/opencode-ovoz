@@ -7,7 +7,7 @@
 | Linux arm64, Android: Termux + Proot Ubuntu | `opencode-ovoz-linux-arm64.tar.gz` |
 | Android: Termux (sinalmagan / untested) | `opencode-ovoz-termux-arm64.tar.gz` |
 
-OpenCode **v2.6+** kerak / is needed. O'rnatish: [README](https://github.com/Zulfiqor-dev/opencode-ovoz#readme) · Installing: [README.en](https://github.com/Zulfiqor-dev/opencode-ovoz/blob/main/README.en.md)
+OpenCode **v2.6+** kerak / is needed. O'rnatish: [README.uz](https://github.com/Zulfiqor-dev/opencode-ovoz/blob/main/README.uz.md) · Installing: [README](https://github.com/Zulfiqor-dev/opencode-ovoz#readme) · AI: [INSTALL-AI](https://github.com/Zulfiqor-dev/opencode-ovoz/blob/main/INSTALL-AI.md)
 
 - `ovoz.exe` imzolanmagan, Windows ogohlantirishi mumkin. / `ovoz.exe` is not signed, so Windows may warn about it.
 - Bitta yozuv bitta tilda taniladi. / One recording is recognized in one language.

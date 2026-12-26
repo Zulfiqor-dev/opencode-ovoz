@@ -11,7 +11,7 @@ for name in windows-x64 linux-x64 linux-arm64 termux-arm64; do
   top="$work/$name/opencode-ovoz"
   mkdir -p "$top/plugin"
   cp plugin/index.js plugin/daemon.js plugin/voice.js plugin/tui.tsx "$top/plugin/"
-  cp package.json README.md README.en.md NOTICE.md LICENSE "$top/"
+  cp package.json README.md README.uz.md INSTALL-AI.md NOTICE.md LICENSE "$top/"
   if [ "$name" = windows-x64 ]; then
     cp "$from/ovoz-$name/ovoz.exe" install.cmd "$top/"
     (cd "$work/$name" && python3 -m zipfile -c "$out/opencode-ovoz-$name.zip" opencode-ovoz)
