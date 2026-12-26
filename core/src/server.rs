@@ -304,6 +304,7 @@ impl Server {
             200,
             Json::obj([
                 ("app", Json::str(endpoint::APP)),
+                ("ui", Json::str(&c.ui)),
                 ("version", Json::str(env!("CARGO_PKG_VERSION"))),
                 ("languages", Json::Arr(langs)),
                 ("auto", Json::Bool(c.auto)),

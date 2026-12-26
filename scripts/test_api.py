@@ -114,6 +114,7 @@ time.sleep(11.5)
 check("a forgotten recording ends", gone(pid) and s.call("POST", f"/dictations/{d['id']}/heartbeat", d["ownerToken"])[0] == 404)
 
 check("switch language", s.call("POST", "/ovoz/language", body={"language": "ru"})[1]["language"] == "ru" and '"auto": false' in open(tmp + "/home/config.json").read())
+check("interface language", s.call("GET", "/ovoz/status")[1]["ui"] == "en")
 check("bad language", s.call("POST", "/ovoz/language", body={"language": "fr"})[0] == 400)
 run("lang", "auto")
 check("settings reach the server", s.call("GET", "/ovoz/status")[1]["auto"] is True)

@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: node --test plugin/daemon.test.js
+      - run: node --test plugin/daemon.test.js plugin/voice.test.js
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Models and speech
         run: |

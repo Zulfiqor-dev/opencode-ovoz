@@ -4,7 +4,8 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "description": "Offline voice typing for OpenCode: Uzbek, Russian, English and 70+ more languages",
-  "exports": { ".": "./plugin/index.js" },
+  "exports": { ".": "./plugin/index.js", "./tui": "./plugin/tui.tsx" },
   "files": ["plugin"],
-  "dependencies": { "@opencode/plugin": ">=2.6.0" }
+  "dependencies": { "@opencode/plugin": ">=2.6.0" },
+  "peerDependencies": { "@opentui/core": ">=0.8.0", "@opentui/solid": ">=0.8.0", "solid-js": ">=1.9.0" }
 }
