@@ -62,10 +62,15 @@ const ENDINGS: &[&str] = &[
     "ni", "ning", "ga", "ka", "da", "dan", "dagi", "lar", "larni", "larning", "larga", "larda", "lardan", "im", "imni", "ingiz", "imiz", "i", "ini", "ining", "iga", "ida", "idan", "cha", "mi", "dir", "ham",
 ];
 
+/// Corrections of case for the terms whose capitals aren't just at the start: "Json" is "JSON", "Githubda" "GitHub'da".
+pub fn cased(terms: &[String]) -> Vec<(String, String)> {
+    terms.iter().filter(|t| t.chars().skip(1).any(char::is_uppercase)).map(|t| (t.to_lowercase(), t.clone())).collect()
+}
+
 /// Puts the user's corrections in, whole words only, whatever their case.
 pub fn fix(text: String, fixes: &[(String, String)], lang: &str) -> String {
     let mut text = text;
-    for (heard, right) in fixes {
+    for (heard, right) in fixes.iter().filter(|(_, right)| !right.is_empty()) {
         let heard: Vec<String> = heard.to_lowercase().split_whitespace().map(str::to_owned).collect();
         let Some(end) = heard.last() else { continue };
         let mut out = String::with_capacity(text.len());
@@ -76,7 +81,16 @@ pub fn fix(text: String, fixes: &[(String, String)], lang: &str) -> String {
             rest = &rest[at..];
             match matched(rest, &heard, end, lang) {
                 Some((n, ending)) => {
-                    out.push_str(right);
+                    let starts = out.trim_end().is_empty() || out.trim_end().ends_with(['.', '!', '?', '\n']);
+                    let mut letters = right.chars();
+                    match letters.next() {
+                        // a word that was capital only as the first of its sentence stays so
+                        Some(c) if starts && rest.starts_with(char::is_uppercase) => {
+                            out.extend(c.to_uppercase());
+                            out.push_str(letters.as_str());
+                        }
+                        _ => out.push_str(right),
+                    }
                     if !ending.is_empty() {
                         out.push('\'');
                         out.push_str(ending);
@@ -153,6 +167,27 @@ mod tests {
         }
         assert_eq!(f("open kodda", "en"), "open kodda");
         assert_eq!(f("İ open kod ö", uz), "İ OpenCode ö");
+    }
+
+    #[test]
+    fn what_real_speech_gave() {
+        let c = crate::config::Config::default();
+        let f = |t: &str, l: &str| fix(fix(t.into(), &c.fixes, l), &cased(&c.terms), l);
+        for (heard, right) in [
+            ("O'zgartirishlarni komit qilib, keyin", "O'zgartirishlarni commit qilib, keyin"),
+            ("Doskar konteynerni ishga tushir", "Docker konteynerni ishga tushir"),
+            ("Yangi branch ochib pul request yubor.", "Yangi branch ochib pull request yubor."),
+            ("Front endda React komponentini refaktor qil.", "Frontend'da React komponentini refactor qil."),
+            ("Githubdagi loyihani yukla", "GitHub'dagi loyihani yukla"),
+            ("Serverga deply qilishdan oldin", "Serverga deploy qilishdan oldin"),
+            ("natijani Json formatida saqla", "natijani JSON formatida saqla"),
+        ] {
+            assert_eq!(f(heard, "uz-Latn"), right);
+            assert_eq!(f(right, "uz-Latn"), right);
+        }
+        for same in ["Bug bor", "Git", "komitet majlisi", "pul bor", "GitHub'da, JSON'ni va OpenCode'ida"] {
+            assert_eq!(f(same, "uz-Latn"), same);
+        }
     }
 
     #[test]

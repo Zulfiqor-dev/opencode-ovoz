@@ -286,16 +286,13 @@ fn run() -> Result<bool, String> {
             match a.rest()?.as_slice() {
                 [] => {}
                 [heard, right] => {
-                    c.fixes.retain(|(h, _)| h.to_lowercase() != heard.trim().to_lowercase());
-                    if !right.is_empty() {
-                        c.fixes.push((heard.trim().to_owned(), right.clone()));
-                    }
+                    c.correct(heard, right);
                     c.save()?;
                     endpoint::reload();
                 }
                 _ => return Err("ovoz fix \"open kod\" OpenCode".into()),
             }
-            for (heard, right) in &c.fixes {
+            for (heard, right) in c.fixes.iter().filter(|(_, right)| !right.is_empty()) {
                 println!("{heard} -> {right}");
             }
         }

@@ -47,7 +47,7 @@ Server OpenCode'ning fon xizmati bilan birga ishlaydi, oyna yopilganda ham tayyo
 | `ovoz add tr` / `ovoz remove tr` | Til qo'shish / olib tashlash |
 | `ovoz transcribe audio.mp3` | Fayldan matn |
 | `ovoz terms add Kubernetes` | Texnik atama qo'shish (birinchi 64 tasi ishlatiladi) |
-| `ovoz fix "open kod" OpenCode` | Doim noto'g'ri chiqadigan so'zni to'g'rilash, qo'shimchalari bilan |
+| `ovoz fix "open kod" OpenCode` | Doim noto'g'ri chiqadigan so'zni to'g'rilash, qo'shimchalari bilan. `ovoz fix "open kod" ""` bekor qiladi |
 | `ovoz serve` | OpenCode uchun server |
 | `ovoz doctor --mic` | Hammasi joyidaligini tekshirish |
 

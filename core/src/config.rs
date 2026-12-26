@@ -5,13 +5,17 @@ use crate::{catalog, paths, tr};
 
 /// Words developers say that speech models tend to miss. The user's list replaces it.
 pub const TERMS: &[&str] = &[
-    "API", "backend", "bug", "commit", "CSS", "deploy", "Docker", "endpoint", "frontend", "Git", "GitHub", "HTML", "JavaScript", "JSON", "Linux", "OpenCode", "Python", "React", "refactor", "Rust",
+    "API", "backend", "branch", "bug", "commit", "CSS", "deploy", "Docker", "endpoint", "frontend", "Git", "GitHub", "HTML", "JavaScript", "JSON", "Linux", "OpenCode", "pull request", "Python", "React", "refactor", "Rust",
     "SQL", "Termux", "token", "TypeScript",
 ];
 
-/// How the Uzbek model writes some names, and how they are written. The user's list replaces it.
+/// How the Uzbek model writes some names, heard from real speech, and how they are written. The user's list adds to it,
+/// and wins; only what the user changed is saved, so that later versions can bring more. Not here: what is also a word
+/// of its own ("basket" for "backend").
 const FIXES: &[(&str, &str)] = &[
     ("open kod", "OpenCode"), ("open code", "OpenCode"), ("open kode", "OpenCode"), ("git hab", "GitHub"), ("git hub", "GitHub"), ("githab", "GitHub"),
+    ("komit", "commit"), ("kommit", "commit"), ("doskar", "Docker"), ("dosker", "Docker"), ("doker", "Docker"), ("pul request", "pull request"),
+    ("deply", "deploy"), ("front end", "frontend"), ("refaktor", "refactor"),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,7 +29,7 @@ pub struct Config {
     /// The language used when `auto` is off.
     pub language: String,
     pub terms: Vec<String>,
-    /// (what comes out, what it should be)
+    /// (what comes out, what it should be); an empty second one switches a correction of ours off
     pub fixes: Vec<(String, String)>,
     /// 0: decided by the machine.
     pub threads: usize,
@@ -52,7 +56,20 @@ impl Default for Config {
     }
 }
 
+fn ours(heard: &str, right: &str) -> bool {
+    FIXES.contains(&(heard, right))
+}
+
 impl Config {
+    /// Adds or changes a correction; with an empty `right` removes it.
+    pub fn correct(&mut self, heard: &str, right: &str) {
+        let heard = heard.trim().to_lowercase();
+        self.fixes.retain(|(h, _)| h.to_lowercase() != heard);
+        if !right.is_empty() || FIXES.iter().any(|(h, _)| *h == heard) {
+            self.fixes.push((heard, right.to_owned()));
+        }
+    }
+
     pub fn load() -> Result<Option<Config>, String> {
         let f = paths::config_file();
         match std::fs::read_to_string(&f) {
@@ -82,7 +99,9 @@ impl Config {
         }
         if let Some(f) = v.get("fixes") {
             let Json::Obj(o) = f else { return Err("\"fixes\" must be {\"heard\": \"right\"}".into()) };
-            c.fixes = o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+            for (heard, right) in o {
+                c.correct(heard, right.as_str().ok_or("\"fixes\" must be {\"heard\": \"right\"}")?);
+            }
         }
         c.threads = num("threads", 0, 0, 32) as usize;
         c.beam = num("beam", 4, 1, 16) as usize;
@@ -94,21 +113,24 @@ impl Config {
         Ok(c)
     }
 
-    pub fn save(&self) -> Result<(), String> {
-        let v = Json::obj([
+    fn json(&self) -> Json {
+        Json::obj([
             ("ui", Json::str(&self.ui)),
             ("languages", Json::strings(&self.languages)),
             ("auto", Json::Bool(self.auto)),
             ("language", Json::str(&self.language)),
             ("terms", Json::strings(&self.terms)),
-            ("fixes", Json::Obj(self.fixes.iter().map(|(a, b)| (a.clone(), Json::str(b))).collect())),
+            ("fixes", Json::Obj(self.fixes.iter().filter(|(a, b)| !ours(a, b)).map(|(a, b)| (a.clone(), Json::str(b))).collect())),
             ("threads", Json::Num(self.threads as f64)),
             ("beam", Json::Num(self.beam as f64)),
             ("max_seconds", Json::Num(self.max_seconds as f64)),
             ("recorder", Json::str(&self.recorder)),
-        ]);
+        ])
+    }
+
+    pub fn save(&self) -> Result<(), String> {
         let f = paths::config_file();
-        paths::write_private(&f, v.pretty().as_bytes()).map_err(|e| format!("{}: {e}", f.display()))
+        paths::write_private(&f, self.json().pretty().as_bytes()).map_err(|e| format!("{}: {e}", f.display()))
     }
 
     /// Sets the languages from what the user typed. Two spellings of one language sound the same, so detection
@@ -165,7 +187,25 @@ mod tests {
         assert!(Config::parse(r#"{"languages":"ru"}"#).is_err());
         assert!(Config::parse("oops").is_err());
         let c = Config::parse(r#"{"languages":["uz"],"fixes":{"a b":"C"}}"#).unwrap();
-        assert_eq!(c.fixes, [("a b".to_owned(), "C".to_owned())]);
+        assert_eq!(c.fixes.last(), Some(&("a b".to_owned(), "C".to_owned())));
+        assert_eq!(c.fixes.len(), FIXES.len() + 1);
         assert!(Config::parse(r#"{"languages":["uz"],"fixes":["x"]}"#).is_err());
+    }
+
+    #[test]
+    fn corrections_of_the_user_come_on_top() {
+        let mut c = Config::default();
+        c.correct("Githab", "Github");
+        c.correct("komit", "");
+        c.correct("x y", "Z");
+        c.correct("x y", "");
+        let get = |c: &Config, h: &str| c.fixes.iter().find(|(a, _)| a == h).map(|(_, b)| b.clone());
+        let again = Config::parse(&c.json().to_string()).unwrap();
+        for c in [&c, &again] {
+            assert_eq!((get(c, "githab").as_deref(), get(c, "komit").as_deref(), get(c, "x y")), (Some("Github"), Some(""), None));
+            assert_eq!(get(c, "deply").as_deref(), Some("deploy"));
+        }
+        // only the changes are saved
+        assert!(!c.json().to_string().contains("deply"));
     }
 }

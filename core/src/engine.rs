@@ -221,7 +221,7 @@ impl Recognizer {
     }
 
     fn write(&self, words: &[Word], lang: &str) -> String {
-        text::fix(text::for_language(text::join(words), lang), &self.cfg.fixes, lang)
+        text::fix(text::fix(text::for_language(text::join(words), lang), &self.cfg.fixes, lang), &text::cased(&self.cfg.terms), lang)
     }
 
     fn phrases(&self) -> Vec<&str> {
