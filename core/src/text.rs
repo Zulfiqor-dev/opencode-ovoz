@@ -180,12 +180,15 @@ mod tests {
             ("Front endda React komponentini refaktor qil.", "Frontend'da React komponentini refactor qil."),
             ("Githubdagi loyihani yukla", "GitHub'dagi loyihani yukla"),
             ("Serverga deply qilishdan oldin", "Serverga deploy qilishdan oldin"),
+            ("Bekenddagi API endpoint xato qaytaryapti", "Backend'dagi API endpoint xato qaytaryapti"),
+            ("main branch pash qil", "main branch push qil"),
+            ("natijani jism formatida saqla", "natijani JSON formatida saqla"),
             ("natijani Json formatida saqla", "natijani JSON formatida saqla"),
         ] {
             assert_eq!(f(heard, "uz-Latn"), right);
             assert_eq!(f(right, "uz-Latn"), right);
         }
-        for same in ["Bug bor", "Git", "komitet majlisi", "pul bor", "GitHub'da, JSON'ni va OpenCode'ida"] {
+        for same in ["Bug bor", "Git", "komitet majlisi", "pul bor", "pashsha uchdi", "jism harakati", "GitHub'da, JSON'ni va OpenCode'ida"] {
             assert_eq!(f(same, "uz-Latn"), same);
         }
     }

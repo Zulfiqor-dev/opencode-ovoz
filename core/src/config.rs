@@ -15,7 +15,7 @@ pub const TERMS: &[&str] = &[
 const FIXES: &[(&str, &str)] = &[
     ("open kod", "OpenCode"), ("open code", "OpenCode"), ("open kode", "OpenCode"), ("git hab", "GitHub"), ("git hub", "GitHub"), ("githab", "GitHub"),
     ("komit", "commit"), ("kommit", "commit"), ("doskar", "Docker"), ("dosker", "Docker"), ("doker", "Docker"), ("pul request", "pull request"),
-    ("deply", "deploy"), ("front end", "frontend"), ("refaktor", "refactor"),
+    ("deply", "deploy"), ("front end", "frontend"), ("refaktor", "refactor"), ("bekend", "backend"), ("pash", "push"), ("jism formatida", "JSON formatida"),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
