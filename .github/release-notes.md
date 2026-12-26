@@ -2,7 +2,7 @@
 
 | Qurilma / Device | Fayl / File |
 |---|---|
-| Windows 10/11 | `opencode-ovoz-windows-x64.zip` |
+| Windows 11 | `opencode-ovoz-windows-x64.zip` |
 | Linux x64 | `opencode-ovoz-linux-x64.tar.gz` |
 | Linux arm64, Android: Termux + Proot Ubuntu | `opencode-ovoz-linux-arm64.tar.gz` |
 | Android: Termux (sinalmagan / untested) | `opencode-ovoz-termux-arm64.tar.gz` |
